@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "devices": {
+      "title": "Device",
+      "description": "A personal household device with sensitive information.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the device." },
+        "type": { "type": "string", "description": "The category of the device (e.g., Phone, Laptop)." },
+        "imei": { "type": "string", "description": "International Mobile Equipment Identity." },
+        "macAddress": { "type": "string", "description": "Media Access Control address." },
+        "serialNumber": { "type": "string", "description": "Manufacturer's serial number." },
+        "purchaseDate": { "type": "string", "format": "date", "description": "The date the device was purchased." },
+        "notes": { "type": "string", "description": "Additional notes about the device." },
+        "images": { "type": "array", "items": { "type": "string" }, "description": "URLs of uploaded images." },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fieldName": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          },
+          "description": "User-defined custom fields."
+        },
+        "userId": { "type": "string", "description": "The UID of the owner." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "userId"]
+    }
+  },
+  "firestore": {
+    "/devices/{deviceId}": {
+      "schema": "devices",
+      "description": "Collection of personal devices."
+    }
+  }
+}

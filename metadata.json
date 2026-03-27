@@ -1,0 +1,5 @@
+{
+  "name": "Device Tracker",
+  "description": "Securely track and manage your personal household devices, including sensitive identifiers and images.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: devices
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - type: string (required)
+    //   - imei: string (optional)
+    //   - macAddress: string (optional)
+    //   - serialNumber: string (optional)
+    //   - purchaseDate: string (optional, ISO 8601)
+    //   - notes: string (optional)
+    //   - images: list of strings (optional)
+    //   - customFields: list of maps (optional)
+    //   - userId: string (required, immutable)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll(['name', 'type', 'userId', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.type is string && data.type.size() > 0 && data.type.size() < 50 &&
+             data.userId == request.auth.uid &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             (!('imei' in data) || (data.imei is string && data.imei.size() < 50)) &&
+             (!('macAddress' in data) || (data.macAddress is string && data.macAddress.size() < 50)) &&
+             (!('serialNumber' in data) || (data.serialNumber is string && data.serialNumber.size() < 100)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() < 2000)) &&
+             (!('images' in data) || (data.images is list && data.images.size() <= 10)) &&
+             (!('customFields' in data) || (data.customFields is list && data.customFields.size() <= 20));
+    }
+
+    match /devices/{deviceId} {
+      allow list: if isAuthenticated() && 
+                     (!('limit' in request.query) || request.query.limit <= 100) && 
+                     resource.data.userId == request.auth.uid;
+      allow get: if isDocOwner();
+      allow create: if isAuthenticated() && isValidDevice(request.resource.data);
+      allow update: if isDocOwner() && isValidDevice(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}
